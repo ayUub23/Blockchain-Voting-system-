@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoteChain — Système de Vote Décentralisé</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f5f5f3;
+    --bg-tertiary: #eeede8;
+    --bg-success: #e1f5ee;
+    --bg-info: #e6f1fb;
+    --bg-danger: #faece7;
+    --text-primary: #1a1a18;
+    --text-secondary: #5f5e5a;
+    --text-tertiary: #888780;
+    --text-success: #085041;
+    --text-info: #0c447c;
+    --text-danger: #4a1b0c;
+    --border: rgba(0,0,0,0.12);
+    --border-md: rgba(0,0,0,0.22);
+    --accent: #1D9E75;
+    --accent-dark: #0F6E56;
+    --accent-light: #E1F5EE;
+    --blue: #378ADD;
+    --coral: #D85A30;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'Courier New', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+
+  .page { max-width: 960px; margin: 0 auto; padding: 2rem 1rem; }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg-primary); border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border); padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 36px; height: 36px; background: var(--accent);
+    border-radius: 9px; display: flex; align-items: center; justify-content: center;
+  }
+  .logo-icon svg { width: 20px; height: 20px; fill: none; stroke: white; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .logo-name { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+  .logo-sub { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
+  .badge-live {
+    font-size: 11px; padding: 4px 12px; border-radius: 20px;
+    background: var(--bg-success); color: var(--text-success);
+    border: 0.5px solid #9FE1CB; font-weight: 500;
+  }
+
+  /* ── METRICS ── */
+  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .metric {
+    background: var(--bg-primary); border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg); padding: 1rem 1.1rem;
+  }
+  .metric-label { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+  .metric-value { font-size: 26px; font-weight: 600; color: var(--text-primary); }
+  .metric-sub { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+  .metric-sub.ok { color: var(--text-success); }
+  .metric-sub.warn { color: #993C1D; }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex; gap: 4px; background: var(--bg-primary);
+    border: 0.5px solid var(--border); border-radius: var(--radius-lg);
+    padding: 5px; margin-bottom: 1.5rem;
+  }
+  .tab {
+    flex: 1; padding: 8px 10px; border: none; border-radius: var(--radius-md);
+    font-size: 13px; cursor: pointer; background: transparent;
+    color: var(--text-secondary); font-family: var(--font); transition: all .15s;
+  }
+  .tab:hover { background: var(--bg-secondary); color: var(--text-primary); }
+  .tab.active {
+    background: var(--bg-secondary); color: var(--text-primary);
+    font-weight: 500; border: 0.5px solid var(--border-md);
+  }
+
+  /* ── SECTIONS ── */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--bg-primary); border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg); padding: 1.1rem 1.25rem; margin-bottom: 1rem;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 600; color: var(--text-secondary);
+    text-transform: uppercase; letter-spacing: .06em; margin-bottom: 14px;
+  }
+
+  /* ── RESULTS ── */
+  .result-row { margin-bottom: 14px; }
+  .result-name {
+    display: flex; justify-content: space-between; font-size: 14px;
+    font-weight: 500; color: var(--text-primary); margin-bottom: 6px;
+  }
+  .result-pct { font-weight: 400; color: var(--text-secondary); font-size: 13px; }
+  .result-bar { height: 32px; border-radius: 6px; background: var(--bg-secondary); overflow: hidden; }
+  .result-fill {
+    height: 100%; border-radius: 6px; display: flex; align-items: center;
+    padding-left: 12px; transition: width .7s cubic-bezier(.4,0,.2,1);
+  }
+  .result-fill span { font-size: 12px; font-weight: 600; color: white; }
+
+  .sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sig-card {
+    background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px 12px;
+    border: 0.5px solid var(--border);
+  }
+  .sig-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; }
+  .sig-row {
+    display: flex; justify-content: space-between; font-size: 12px;
+    padding: 4px 0; border-bottom: 0.5px solid var(--border); color: var(--text-primary);
+  }
+  .sig-row:last-child { border-bottom: none; }
+  .ok { color: var(--text-success); font-weight: 600; }
+  .fail { color: #993C1D; font-weight: 600; }
+
+  /* ── PARTICIPATION ── */
+  .participation-row { margin-bottom: 14px; }
+  .participation-label {
+    display: flex; justify-content: space-between; font-size: 13px;
+    color: var(--text-primary); font-weight: 500; margin-bottom: 5px;
+  }
+  .participation-label span:last-child { color: var(--text-secondary); font-weight: 400; }
+  .progress-bar { height: 8px; border-radius: 4px; background: var(--bg-secondary); overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; background: var(--accent); transition: width .6s ease; }
+
+  /* ── VOTER TABLE ── */
+  .voter-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .voter-table th {
+    font-size: 11px; font-weight: 600; color: var(--text-secondary);
+    text-align: left; padding: 7px 10px;
+    border-bottom: 0.5px solid var(--border-md);
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .voter-table td { padding: 7px 10px; border-bottom: 0.5px solid var(--border); color: var(--text-primary); }
+  .voter-table tr:last-child td { border-bottom: none; }
+  .voter-table tr:hover td { background: var(--bg-secondary); }
+  .hash-pill {
+    font-family: var(--font-mono); font-size: 10px;
+    background: var(--bg-secondary); padding: 2px 7px;
+    border-radius: 4px; color: var(--text-secondary);
+    border: 0.5px solid var(--border);
+  }
+  .status-voted {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 12px;
+    padding: 2px 8px; border-radius: 12px;
+    background: var(--bg-success); color: var(--text-success);
+  }
+  .status-not-voted {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 12px;
+    padding: 2px 8px; border-radius: 12px;
+    background: var(--bg-secondary); color: var(--text-secondary);
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .dot-green { background: var(--accent); }
+  .dot-gray { background: #b4b2a9; }
+
+  /* ── BLOCKCHAIN BLOCKS ── */
+  .chain-scroll { display: flex; align-items: stretch; overflow-x: auto; padding-bottom: 8px; gap: 0; }
+  .chain-scroll::-webkit-scrollbar { height: 4px; }
+  .chain-scroll::-webkit-scrollbar-thumb { background: var(--border-md); border-radius: 2px; }
+  .block {
+    min-width: 120px; border: 0.5px solid var(--border);
+    border-radius: 8px; padding: 10px; font-size: 11px;
+    background: var(--bg-secondary); flex-shrink: 0;
+  }
+  .block.genesis { background: #E1F5EE; border-color: #9FE1CB; }
+  .block.result-block { background: #E6F1FB; border-color: #B5D4F4; }
+  .block-idx { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 3px; }
+  .block-hash { font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); margin-bottom: 5px; word-break: break-all; }
+  .block-data { font-size: 10px; color: var(--text-secondary); line-height: 1.5; white-space: pre; }
+  .chain-arrow {
+    display: flex; align-items: center; padding: 0 6px;
+    color: var(--text-tertiary); font-size: 16px; flex-shrink: 0;
+  }
+
+  /* ── P2P NETWORK ── */
+  .node-row {
+    display: flex; align-items: center; gap: 14px; padding: 12px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .node-row:last-child { border-bottom: none; }
+  .node-icon {
+    width: 38px; height: 38px; border-radius: 50%; background: var(--bg-success);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    font-size: 11px; font-weight: 600; color: var(--text-success);
+  }
+  .node-info { flex: 1; }
+  .node-name { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+  .node-stat { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .peer-badge {
+    font-size: 11px; padding: 3px 10px; border-radius: 12px;
+    background: var(--bg-success); color: var(--text-success);
+    border: 0.5px solid #9FE1CB;
+  }
+  .p2p-log {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--text-secondary); line-height: 2;
+    max-height: 240px; overflow-y: auto;
+  }
+  .log-ok { color: var(--accent); }
+  .log-warn { color: #993C1D; }
+  .log-info { color: var(--text-secondary); }
+
+  /* ── VOTE SIMULATOR ── */
+  .vote-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; margin-bottom: 14px; align-items: end; }
+  .form-group label { font-size: 11px; font-weight: 500; color: var(--text-secondary); display: block; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .04em; }
+  select, input[type=text] {
+    width: 100%; padding: 9px 12px;
+    border: 0.5px solid var(--border-md); border-radius: var(--radius-md);
+    font-size: 13px; background: var(--bg-primary);
+    color: var(--text-primary); font-family: var(--font);
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(29,158,117,.15); }
+  .btn {
+    padding: 9px 18px; border: 0.5px solid var(--border-md);
+    border-radius: var(--radius-md); background: transparent;
+    color: var(--text-primary); font-size: 13px;
+    cursor: pointer; font-family: var(--font); transition: all .15s; white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg-secondary); }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: white; font-weight: 500; }
+  .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .btn-danger { background: #FAECE7; border-color: #F5C4B3; color: #4A1B0C; }
+  .btn-danger:hover { background: #F5C4B3; }
+  .vote-log { font-size: 12px; max-height: 180px; overflow-y: auto; }
+  .vote-log-entry {
+    padding: 5px 8px; border-radius: 5px; margin-bottom: 4px;
+    font-family: var(--font-mono);
+  }
+  .log-success { background: var(--bg-success); color: var(--text-success); }
+  .log-error { background: var(--bg-danger); color: var(--text-danger); }
+  .security-box {
+    background: var(--bg-secondary); border-radius: var(--radius-md);
+    padding: 14px; border: 0.5px solid var(--border); margin-top: 1rem;
+  }
+  .security-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 6px; }
+  .security-desc { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; line-height: 1.6; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    padding: 10px 18px; border-radius: var(--radius-md);
+    font-size: 13px; font-weight: 500; opacity: 0;
+    transition: opacity .25s, transform .25s; pointer-events: none;
+    transform: translateY(8px); z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast-success { background: var(--bg-success); color: var(--text-success); border: 0.5px solid #9FE1CB; }
+  .toast-error { background: var(--bg-danger); color: var(--text-danger); border: 0.5px solid #F5C4B3; }
+
+  @media (max-width: 600px) {
+    .metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .vote-form { grid-template-columns: 1fr; }
+    .sig-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <div>
+        <div class="logo-name">VoteChain</div>
+        <div class="logo-sub">Système de vote décentralisé — Master 1 Architectures Distribuées</div>
+      </div>
+    </div>
+    <span class="badge-live">Réseau actif</span>
+  </div>
+
+  <!-- METRICS -->
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-label">Total électeurs</div>
+      <div class="metric-value">14</div>
+      <div class="metric-sub">4 bureaux · 2 centres</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Ont voté</div>
+      <div class="metric-value" id="voted-count">14</div>
+      <div class="metric-sub" id="voted-pct">100% de participation</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">BC-Voters</div>
+      <div class="metric-value">17</div>
+      <div class="metric-sub ok" id="voters-valid">✓ Chaîne valide</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">BC-Results</div>
+      <div class="metric-value">5</div>
+      <div class="metric-sub ok" id="results-valid">✓ Chaîne valide</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('resultats')">Résultats</button>
+    <button class="tab" onclick="showTab('votants')">Registre votants</button>
+    <button class="tab" onclick="showTab('blockchain')">Blockchain</button>
+    <button class="tab" onclick="showTab('reseau')">Réseau P2P</button>
+    <button class="tab" onclick="showTab('voter')">Simuler un vote</button>
+  </div>
+
+  <!-- ── SECTION RÉSULTATS ── -->
+  <div id="resultats" class="section active">
+    <div class="card">
+      <div class="card-title">Résultats finaux — 4 bureaux dépouillés et validés</div>
+      <div id="results-chart"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Détail des scores par bureau</div>
+      <div class="sig-grid" id="bureau-detail"></div>
+    </div>
+  </div>
+
+  <!-- ── SECTION VOTANTS ── -->
+  <div id="votants" class="section">
+    <div class="card">
+      <div class="card-title">Taux de participation par bureau</div>
+      <div id="participation"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Registre des électeurs — identifiants hachés SHA-256</div>
+      <table class="voter-table">
+        <thead>
+          <tr>
+            <th>Hash (tronqué)</th>
+            <th>Bureau</th>
+            <th>Centre</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody id="voter-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── SECTION BLOCKCHAIN ── -->
+  <div id="blockchain" class="section">
+    <div class="card">
+      <div class="card-title">BC-Voters — Registre des votants (17 blocs)</div>
+      <div class="chain-scroll" id="bc-voters-chain"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">BC-Results — Résultats co-signés (5 blocs)</div>
+      <div class="chain-scroll" id="bc-results-chain"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Vérification des signatures RSA — Chef de Bureau + Chef de Centre</div>
+      <div class="sig-grid" id="sig-checks"></div>
+    </div>
+  </div>
+
+  <!-- ── SECTION RÉSEAU ── -->
+  <div id="reseau" class="section">
+    <div class="card">
+      <div class="card-title">Nœuds P2P — topologie mesh complète</div>
+      <div id="nodes-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Journal des messages réseau</div>
+      <div class="p2p-log" id="p2p-log"></div>
+    </div>
+  </div>
+
+  <!-- ── SECTION SIMULER UN VOTE ── -->
+  <div id="voter" class="section">
+    <div class="card">
+      <div class="card-title">Émettre un vote</div>
+      <div class="vote-form">
+        <div class="form-group">
+          <label>Électeur</label>
+          <select id="voter-select"></select>
+        </div>
+        <div class="form-group">
+          <label>Candidat</label>
+          <select id="candidate-select">
+            <option>Alice Dupont</option>
+            <option>Bob Martin</option>
+            <option>Claire Leroy</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="castVote()" style="align-self:flex-end">Voter</button>
+      </div>
+      <div class="vote-log" id="vote-log"></div>
+    </div>
+    <div class="security-box">
+      <div class="security-title">Test de sécurité — protection contre le double vote</div>
+      <div class="security-desc">
+        Sélectionnez un électeur qui a déjà voté et tentez de voter à nouveau.
+        Le système doit détecter et bloquer la tentative.
+      </div>
+      <button class="btn btn-danger" onclick="testDoubleVote()">Tester le double vote</button>
+    </div>
+  </div>
+
+</div><!-- .page -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+  /* ─────────────────── DONNÉES INITIALES ─────────────────── */
+  const INITIAL_SCORES = {"Alice Dupont":7,"Bob Martin":5,"Claire Leroy":2};
+  const TOTAL_VOTERS = 14;
+  const CANDIDATES = ["Alice Dupont","Bob Martin","Claire Leroy"];
+  const BAR_COLORS = ["#1D9E75","#378ADD","#D85A30"];
+
+  const BUREAUX = {
+    "BUREAU-N1": {centre:"CENTRE-NORD", total:4, voted:4, scores:{"Alice Dupont":2,"Bob Martin":1,"Claire Leroy":1}},
+    "BUREAU-N2": {centre:"CENTRE-NORD", total:3, voted:3, scores:{"Alice Dupont":2,"Bob Martin":1,"Claire Leroy":0}},
+    "BUREAU-S1": {centre:"CENTRE-SUD",  total:3, voted:3, scores:{"Alice Dupont":1,"Bob Martin":2,"Claire Leroy":0}},
+    "BUREAU-S2": {centre:"CENTRE-SUD",  total:4, voted:4, scores:{"Alice Dupont":2,"Bob Martin":1,"Claire Leroy":1}},
+  };
+
+  const INITIAL_VOTERS = [
+    {id:"electeur001",hash:"f4a7b72…89e",bureau:"BUREAU-N1",centre:"CENTRE-NORD",voted:true},
+    {id:"electeur002",hash:"d7872ee…017",bureau:"BUREAU-N1",centre:"CENTRE-NORD",voted:true},
+    {id:"electeur003",hash:"a3c91f4…2bb",bureau:"BUREAU-N1",centre:"CENTRE-NORD",voted:true},
+    {id:"electeur004",hash:"b82e4d9…9ac",bureau:"BUREAU-N1",centre:"CENTRE-NORD",voted:true},
+    {id:"electeur005",hash:"c10f3a6…44d",bureau:"BUREAU-N2",centre:"CENTRE-NORD",voted:true},
+    {id:"electeur006",hash:"e29b5c1…81f",bureau:"BUREAU-N2",centre:"CENTRE-NORD",voted:true},
+    {id:"electeur007",hash:"f71a8e3…c30",bureau:"BUREAU-N2",centre:"CENTRE-NORD",voted:true},
+    {id:"electeur008",hash:"a04d2b7…77e",bureau:"BUREAU-S1",centre:"CENTRE-SUD", voted:true},
+    {id:"electeur009",hash:"b93c6f2…12a",bureau:"BUREAU-S1",centre:"CENTRE-SUD", voted:true},
+    {id:"electeur010",hash:"c55e1d8…98b",bureau:"BUREAU-S1",centre:"CENTRE-SUD", voted:true},
+    {id:"electeur011",hash:"d87f4a5…45c",bureau:"BUREAU-S2",centre:"CENTRE-SUD", voted:true},
+    {id:"electeur012",hash:"e21b9c3…63d",bureau:"BUREAU-S2",centre:"CENTRE-SUD", voted:true},
+    {id:"electeur013",hash:"f66a3e1…80e",bureau:"BUREAU-S2",centre:"CENTRE-SUD", voted:true},
+    {id:"electeur014",hash:"a12d7b9…11f",bureau:"BUREAU-S2",centre:"CENTRE-SUD", voted:true},
+  ];
+
+  const P2P_LOG = [
+    {type:"ok",  msg:"[CENTRE-NORD → CENTRE-SUD] NEW_BLOCK BC-Voters #1 hash:0053acfee1e4d668…"},
+    {type:"ok",  msg:"[CENTRE-NORD → CENTRE-SUD] NEW_BLOCK BC-Voters #2 hash:007ae6b4fe6c895b…"},
+    {type:"warn",msg:"[CENTRE-SUD] ⚠ Conflit détecté — demande de synchronisation"},
+    {type:"info",msg:"[CENTRE-SUD] → Chaîne locale conservée (longueur identique)"},
+    {type:"ok",  msg:"[CENTRE-NORD → CENTRE-SUD] NEW_BLOCK BC-Results #1 hash:00a4f2e3c7d19b55…"},
+    {type:"ok",  msg:"[CENTRE-SUD → CENTRE-NORD] NEW_BLOCK BC-Results #3 hash:00b83e4d2a017c4f…"},
+    {type:"warn",msg:"[CENTRE-NORD] ⚠ Conflit détecté — demande de synchronisation"},
+    {type:"info",msg:"[CENTRE-NORD] → Chaîne locale conservée (longueur identique)"},
+    {type:"ok",  msg:"[RÉSEAU] Synchronisation terminée — 2 nœuds à jour"},
+  ];
+
+  /* ─────────────────── ÉTAT RÉACTIF ─────────────────── */
+  let simVoters = INITIAL_VOTERS.map(v => ({...v}));
+  let simScores = {...INITIAL_SCORES};
+  let votedCount = TOTAL_VOTERS;
+
+  /* ─────────────────── UTILITAIRES ─────────────────── */
+  function showTab(id) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      const ids = ['resultats','votants','blockchain','reseau','voter'];
+      t.classList.toggle('active', ids[i] === id);
+    });
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast toast-' + type + ' show';
+    setTimeout(() => { t.className = 'toast'; }, 2800);
+  }
+
+  function updateMetrics() {
+    document.getElementById('voted-count').textContent = votedCount;
+    document.getElementById('voted-pct').textContent =
+      Math.round(votedCount / TOTAL_VOTERS * 100) + '% de participation';
+  }
+
+  /* ─────────────────── RÉSULTATS ─────────────────── */
+  function renderResults() {
+    const total = Object.values(simScores).reduce((a, b) => a + b, 0);
+    const sorted = Object.entries(simScores).sort((a, b) => b[1] - a[1]);
+    let html = '';
+    sorted.forEach(([name, v], i) => {
+      const pct = total ? Math.round(v / total * 100) : 0;
+      html += `
+        <div class="result-row">
+          <div class="result-name">
+            <span>${name}</span>
+            <span class="result-pct">${v} voix &nbsp;·&nbsp; ${pct}%</span>
+          </div>
+          <div class="result-bar">
+            <div class="result-fill" style="width:${pct}%;background:${BAR_COLORS[i]}">
+              <span>${v}</span>
+            </div>
+          </div>
+        </div>`;
+    });
+    document.getElementById('results-chart').innerHTML = html;
+  }
+
+  function renderBureauDetail() {
+    let html = '';
+    Object.entries(BUREAUX).forEach(([bid, b]) => {
+      html += `<div class="sig-card"><div class="sig-title">${bid} — ${b.centre}</div>`;
+      Object.entries(b.scores).forEach(([c, s]) => {
+        html += `<div class="sig-row"><span>${c}</span><span style="font-weight:600">${s} voix</span></div>`;
+      });
+      html += `</div>`;
+    });
+    document.getElementById('bureau-detail').innerHTML = html;
+  }
+
+  /* ─────────────────── PARTICIPATION ─────────────────── */
+  function renderParticipation() {
+    let html = '';
+    Object.entries(BUREAUX).forEach(([bid, b]) => {
+      const pct = Math.round(b.voted / b.total * 100);
+      html += `
+        <div class="participation-row">
+          <div class="participation-label">
+            <span>${bid}</span>
+            <span>${b.voted} / ${b.total} électeurs — ${pct}%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${pct}%"></div>
+          </div>
+        </div>`;
+    });
+    document.getElementById('participation').innerHTML = html;
+  }
+
+  function renderVoterTable() {
+    let html = '';
+    simVoters.forEach(v => {
+      const badge = v.voted
+        ? `<span class="status-voted"><span class="dot dot-green"></span>A voté</span>`
+        : `<span class="status-not-voted"><span class="dot dot-gray"></span>N'a pas voté</span>`;
+      html += `<tr>
+        <td><span class="hash-pill">${v.hash}</span></td>
+        <td>${v.bureau}</td>
+        <td>${v.centre}</td>
+        <td>${badge}</td>
+      </tr>`;
+    });
+    document.getElementById('voter-table-body').innerHTML = html;
+  }
+
+  /* ─────────────────── BLOCKCHAIN ─────────────────── */
+  function renderChains() {
+    const voterBlocks = [
+      {cls:'genesis',   idx:0,  hash:'00000…000', data:'Genesis\nBC-Voters'},
+      {cls:'',          idx:1,  hash:'0053ac…68',  data:'CENTRE-NORD\n2 bureaux\n7 électeurs'},
+      {cls:'',          idx:2,  hash:'007ae6…5b',  data:'CENTRE-SUD\n2 bureaux\n7 électeurs'},
+      {cls:'',          idx:3,  hash:'00a1f3…c2',  data:'VOTE_CAST\nelecteur001\nBUREAU-N1'},
+      {cls:'',          idx:4,  hash:'00b2d4…e8',  data:'VOTE_CAST\nelecteur002\nBUREAU-N1'},
+      {cls:'',          idx:'…',hash:'……………',      data:'… 10 blocs\nVOTE_CAST'},
+      {cls:'',          idx:16, hash:'00f9a2…11',  data:'VOTE_CAST\nelecteur014\nBUREAU-S2'},
+    ];
+
+    const resultBlocks = [
+      {cls:'genesis',      idx:0, hash:'00000…000', data:'Genesis\nBC-Results'},
+      {cls:'result-block', idx:1, hash:'00a4f2…55', data:'BUREAU-N1\n✓ 2 signatures\nAlice:2 Bob:1'},
+      {cls:'result-block', idx:2, hash:'00b83e…4f', data:'BUREAU-N2\n✓ 2 signatures\nAlice:2 Bob:1'},
+      {cls:'result-block', idx:3, hash:'00c92a…7d', data:'BUREAU-S1\n✓ 2 signatures\nBob:2 Alice:1'},
+      {cls:'result-block', idx:4, hash:'00d7b1…2e', data:'BUREAU-S2\n✓ 2 signatures\nAlice:2 Bob:1'},
+    ];
+
+    function buildChain(blocks) {
+      return blocks.map((b, i) =>
+        (i > 0 ? `<div class="chain-arrow">→</div>` : '') +
+        `<div class="block ${b.cls}">
+          <div class="block-idx">#${b.idx}</div>
+          <div class="block-hash">${b.hash}</div>
+          <div class="block-data">${b.data}</div>
+        </div>`
+      ).join('');
+    }
+
+    document.getElementById('bc-voters-chain').innerHTML = buildChain(voterBlocks);
+    document.getElementById('bc-results-chain').innerHTML = buildChain(resultBlocks);
+
+    let sigHtml = '';
+    Object.keys(BUREAUX).forEach(bid => {
+      sigHtml += `
+        <div class="sig-card">
+          <div class="sig-title">${bid}</div>
+          <div class="sig-row"><span>Chef de Bureau (RSA 2048)</span><span class="ok">✓ Valide</span></div>
+          <div class="sig-row"><span>Chef de Centre (RSA 2048)</span><span class="ok">✓ Valide</span></div>
+          <div class="sig-row"><span>Intégrité du bloc</span><span class="ok">✓ Hash vérifié</span></div>
+        </div>`;
+    });
+    document.getElementById('sig-checks').innerHTML = sigHtml;
+  }
+
+  /* ─────────────────── RÉSEAU P2P ─────────────────── */
+  function renderNetwork() {
+    const nodes = [
+      {initials:'CN', name:'CENTRE-NORD', peers:['CENTRE-SUD'], voters:17, results:5, msgs:12},
+      {initials:'CS', name:'CENTRE-SUD',  peers:['CENTRE-NORD'],voters:17, results:5, msgs:12},
+    ];
+    let html = '';
+    nodes.forEach(n => {
+      html += `
+        <div class="node-row">
+          <div class="node-icon">${n.initials}</div>
+          <div class="node-info">
+            <div class="node-name">${n.name}</div>
+            <div class="node-stat">BC-Voters: ${n.voters} blocs &nbsp;·&nbsp; BC-Results: ${n.results} blocs &nbsp;·&nbsp; ${n.msgs} messages reçus</div>
+          </div>
+          ${n.peers.map(p => `<span class="peer-badge">${p}</span>`).join('')}
+        </div>`;
+    });
+    document.getElementById('nodes-list').innerHTML = html;
+
+    const logHtml = P2P_LOG.map(l =>
+      `<div class="log-${l.type}">${l.msg}</div>`
+    ).join('');
+    document.getElementById('p2p-log').innerHTML = logHtml;
+  }
+
+  /* ─────────────────── SIMULATEUR DE VOTE ─────────────────── */
+  function renderVoterSelect() {
+    const sel = document.getElementById('voter-select');
+    sel.innerHTML = '';
+    simVoters.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.id;
+      opt.textContent = v.id + (v.voted ? ' (a déjà voté)' : ' (n\'a pas voté)');
+      sel.appendChild(opt);
+    });
+  }
+
+  function castVote() {
+    const vid = document.getElementById('voter-select').value;
+    const cand = document.getElementById('candidate-select').value;
+    const voter = simVoters.find(v => v.id === vid);
+    if (!voter) return;
+
+    if (voter.voted) {
+      addLog(`✖ ${vid} → REFUSÉ — cet électeur a déjà voté.`, 'error');
+      showToast('Vote refusé : double vote détecté', 'error');
+      return;
+    }
+
+    voter.voted = true;
+    simScores[cand] = (simScores[cand] || 0) + 1;
+    votedCount++;
+
+    addLog(`✔ ${vid} → ${cand}  [bureau: ${voter.bureau}]`, 'success');
+    showToast(`Vote accepté pour ${cand}`);
+    updateMetrics();
+    renderResults();
+    renderVoterSelect();
+    renderVoterTable();
+  }
+
+  function testDoubleVote() {
+    const already = simVoters.find(v => v.voted);
+    if (!already) { showToast('Aucun électeur n\'a encore voté', 'error'); return; }
+    document.getElementById('voter-select').value = already.id;
+    castVote();
+  }
+
+  function addLog(msg, type) {
+    const container = document.getElementById('vote-log');
+    const div = document.createElement('div');
+    div.className = 'vote-log-entry log-' + type;
+    div.textContent = msg;
+    container.insertBefore(div, container.firstChild);
+  }
+
+  /* ─────────────────── INIT ─────────────────── */
+  renderResults();
+  renderBureauDetail();
+  renderParticipation();
+  renderVoterTable();
+  renderChains();
+  renderNetwork();
+  renderVoterSelect();
+</script>
+</body>
+</html>
